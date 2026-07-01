@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cryptography Lab</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0f1e;
+      --surface:   #0f1729;
+      --card:      #131d35;
+      --border:    #1e2d50;
+      --accent:    #3b82f6;
+      --accent2:   #60a5fa;
+      --green:     #22c55e;
+      --red:       #ef4444;
+      --orange:    #f97316;
+      --purple:    #a855f7;
+      --pink:      #ec4899;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --subtle:    #1e293b;
+      --font-mono: 'Courier New', Courier, monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(59,130,246,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 900px;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    header { text-align: center; margin-bottom: 1.5rem; padding-top: 1rem; }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      border: 1px solid var(--border);
+      padding: 3px 12px;
+      border-radius: 99px;
+      margin-bottom: 14px;
+      background: rgba(59,130,246,.07);
+    }
+
+    header h1 {
+      font-size: clamp(26px, 5vw, 40px);
+      font-weight: 700;
+      letter-spacing: .03em;
+      background: linear-gradient(135deg, #e2e8f0 30%, #3b82f6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+    }
+
+    header p { font-size: 13px; color: var(--muted); }
+
+    /* ── ERA NAV (top level: Classical vs Modern) ────── */
+    .era-nav {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .era-btn {
+      flex: 1;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      font-family: var(--font-mono);
+      text-align: left;
+      transition: all .15s;
+    }
+
+    .era-btn .era-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .era-btn .era-sub { font-size: 11px; color: var(--muted); margin-left: 80px; }
+
+    .era-btn.active {
+      border-color: var(--accent);
+      background: rgba(59,130,246,.1);
+    }
+
+    .era-btn.active .era-title { color: var(--accent2); }
+    .era-btn:hover:not(.active) { background: var(--subtle); }
+
+    /* ── TABS ─────────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      flex: 1;
+      min-width: 110px;
+      padding: 13px 8px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: .03em;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background .15s, color .15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .tab:not(:last-child) { border-right: 1px solid var(--border); }
+    .tab.active { background: var(--card); color: var(--accent2); }
+    .tab:hover:not(.active) { background: rgba(255,255,255,.03); color: var(--text); }
+
+    /* ── CARD ─────────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .card-title {
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .info-tag {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .info-tag.real { color: var(--green); border-color: rgba(34,197,94,.3); background: rgba(34,197,94,.08); }
+    .info-tag.edu  { color: var(--orange); border-color: rgba(249,115,22,.3); background: rgba(249,115,22,.08); }
+
+    textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      padding: 12px;
+      resize: vertical;
+      min-height: 100px;
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    textarea:focus { border-color: var(--accent); }
+    textarea::placeholder { color: var(--muted); }
+
+    input[type=text], input[type=password] {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      padding: 11px 12px;
+      outline: none;
+    }
+
+    input[type=text]:focus, input[type=password]:focus { border-color: var(--accent); }
+
+    .field-label {
+      font-size: 11px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .shift-row { display: flex; align-items: center; gap: 14px; margin: 14px 0; }
+    .shift-label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+
+    input[type=range] {
+      flex: 1; -webkit-appearance: none; height: 4px;
+      border-radius: 99px; background: var(--border); outline: none;
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 18px; height: 18px;
+      border-radius: 50%; background: var(--accent); cursor: pointer;
+      border: 3px solid var(--card); box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .shift-badge {
+      min-width: 42px; text-align: center; font-size: 16px; font-weight: 700;
+      color: var(--accent2); background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 10px;
+    }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .btn {
+      padding: 10px 22px; font-family: var(--font-mono); font-size: 13px;
+      font-weight: 600; border-radius: 8px; border: 1px solid var(--border);
+      cursor: pointer; background: var(--surface); color: var(--text);
+      transition: all .15s; display: flex; align-items: center; gap: 6px;
+    }
+
+    .btn:hover { background: var(--subtle); border-color: var(--accent); color: var(--accent2); }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: rgba(59,130,246,.15); border-color: rgba(59,130,246,.4); color: var(--accent2); }
+    .btn-primary:hover { background: rgba(59,130,246,.25); }
+    .btn-danger { background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.3); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239,68,68,.2); }
+    .btn-purple { background: rgba(168,85,247,.12); border-color: rgba(168,85,247,.35); color: #d8b4fe; }
+    .btn-purple:hover { background: rgba(168,85,247,.22); }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    .output-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    @media (max-width: 540px) { .output-grid { grid-template-columns: 1fr; } }
+
+    .output-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+
+    .output-box-label {
+      font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 8px; display: flex;
+      align-items: center; justify-content: space-between;
+    }
+
+    .output-text {
+      font-size: 14px; font-family: var(--font-mono); color: var(--text);
+      word-break: break-all; min-height: 24px; line-height: 1.5; max-height: 160px; overflow-y: auto;
+    }
+
+    .output-text.encrypted { color: var(--orange); }
+    .output-text.decrypted { color: var(--green); }
+    .output-text.hash      { color: var(--purple); }
+
+    .copy-btn {
+      background: none; border: 1px solid var(--border); border-radius: 5px;
+      color: var(--muted); font-size: 11px; font-family: var(--font-mono);
+      padding: 2px 8px; cursor: pointer; transition: all .12s;
+    }
+
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent2); }
+
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .pill { font-size: 11px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); background: var(--surface); }
+
+    .verify { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-top: 12px; padding: 10px 14px; border-radius: 8px; }
+    .verify.pass { background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.25); color: #86efac; }
+    .verify.fail { background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.25); color: #fca5a5; }
+
+    .bf-scroll { max-height: 340px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; padding: 6px; }
+    .bf-scroll::-webkit-scrollbar { width: 6px; }
+    .bf-scroll::-webkit-scrollbar-track { background: transparent; }
+    .bf-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .bf-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px; font-size: 13px; border: 1px solid transparent; transition: background .1s; }
+    .bf-row:hover { background: var(--subtle); }
+    .bf-key { min-width: 38px; font-weight: 700; font-size: 11px; color: var(--muted); }
+    .bf-text { flex: 1; word-break: break-all; }
+    .bf-row.hit { background: rgba(34,197,94,.07); border-color: rgba(34,197,94,.2); }
+    .bf-row.hit .bf-key { color: var(--green); }
+    .bf-row.hit .bf-text { color: #86efac; }
+    .hit-badge { font-size: 10px; background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.3); border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
+
+    .note {
+      font-size: 12.5px; color: var(--muted); margin-top: 10px; padding: 12px 14px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface); line-height: 1.7;
+    }
+    .note strong { color: var(--text); }
+    .note.warn { border-color: rgba(249,115,22,.3); background: rgba(249,115,22,.06); }
+    .note.warn strong { color: var(--orange); }
+
+    .section { display: none; }
+    .section.visible { display: block; }
+
+    .era-section { display: none; }
+    .era-section.visible { display: block; }
+
+    .empty { text-align: center; padding: 3rem 1rem; color: var(--muted); font-size: 13px; line-height: 2; }
+    .empty .icon { font-size: 36px; display: block; margin-bottom: 10px; }
+
+    footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 1rem; letter-spacing: .05em; }
+
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+
+    .dot.purple { background: var(--purple); box-shadow: 0 0 6px var(--purple); }
+
+    /* ── COMPARE TABLE ────────────────────────────────── */
+    .compare-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 4px; }
+    .compare-table th, .compare-table td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    .compare-table th { color: var(--muted); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; }
+    .compare-table td { color: var(--text); }
+    .compare-table tr:last-child td { border-bottom: none; }
+    .tag-weak   { color: var(--red); font-weight: 700; }
+    .tag-strong { color: var(--green); font-weight: 700; }
+
+    /* ── KEY DISPLAY BOX ──────────────────────────────── */
+    .key-box {
+      background: var(--surface); border: 1px dashed var(--border); border-radius: 8px;
+      padding: 10px; font-size: 11px; color: var(--accent2); word-break: break-all;
+      max-height: 90px; overflow-y: auto; margin-top: 6px;
+    }
+
+    .step-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0; font-size: 12px; color: var(--muted); }
+
+    /* ── QUIZ WIDGET ──────────────────────────────────── */
+    .quiz-card {
+      border-color: rgba(168,85,247,.3) !important;
+      background: linear-gradient(135deg, var(--card), rgba(168,85,247,.04));
+    }
+
+    .quiz-progress {
+      display: flex; gap: 6px; margin-bottom: 16px;
+    }
+
+    .quiz-dot {
+      flex: 1; height: 4px; border-radius: 99px; background: var(--border);
+      transition: background .2s;
+    }
+
+    .quiz-dot.done-correct { background: var(--green); }
+    .quiz-dot.done-wrong   { background: var(--red); }
+    .quiz-dot.current      { background: var(--purple); }
+
+    .quiz-question {
+      font-size: 14px; font-weight: 600; color: var(--text);
+      margin-bottom: 14px; line-height: 1.5;
+    }
+
+    .quiz-meta {
+      font-size: 11px; color: var(--muted); margin-bottom: 10px;
+      letter-spacing: .05em; text-transform: uppercase;
+    }
+
+    .quiz-options { display: flex; flex-direction: column; gap: 8px; }
+
+    .quiz-option {
+      text-align: left; padding: 11px 14px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); font-family: var(--font-mono); font-size: 13px;
+      cursor: pointer; transition: all .12s; display: flex; align-items: center; gap: 10px;
+    }
+
+    .quiz-option:hover:not(:disabled) { border-color: var(--purple); background: var(--subtle); }
+    .quiz-option:disabled { cursor: default; }
+
+    .quiz-option.selected-correct {
+      border-color: var(--green); background: rgba(34,197,94,.1); color: #86efac;
+    }
+    .quiz-option.selected-wrong {
+      border-color: var(--red); background: rgba(239,68,68,.1); color: #fca5a5;
+    }
+    .quiz-option.reveal-correct {
+      border-color: var(--green); background: rgba(34,197,94,.06);
+    }
+
+    .quiz-option-letter {
+      min-width: 22px; height: 22px; border-radius: 50%; background: var(--subtle);
+      border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; flex-shrink: 0;
+    }
+
+    .quiz-explain {
+      font-size: 12.5px; line-height: 1.6; margin-top: 14px; padding: 12px 14px;
+      border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+    }
+
+    .quiz-explain.correct { border-color: rgba(34,197,94,.3); background: rgba(34,197,94,.07); color: #d1fae5; }
+    .quiz-explain.wrong   { border-color: rgba(239,68,68,.3); background: rgba(239,68,68,.07); color: #fee2e2; }
+
+    .quiz-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+
+    .quiz-score-badge {
+      font-size: 12px; padding: 4px 12px; border-radius: 99px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    }
+
+    .quiz-result {
+      text-align: center; padding: 1.5rem 1rem;
+    }
+
+    .quiz-result-score {
+      font-size: 40px; font-weight: 700; margin-bottom: 6px;
+      background: linear-gradient(135deg, var(--purple), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+
+    .quiz-result-msg { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+
+    .quiz-badge-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+
+    .quiz-earned-badge {
+      font-size: 11px; padding: 5px 12px; border-radius: 99px;
+      background: rgba(168,85,247,.12); border: 1px solid rgba(168,85,247,.35); color: #d8b4fe;
+    }
+    .step-box { background: var(--surface); border: 1px solid var(--border); padding: 6px 12px; border-radius: 7px; color: var(--text); }
+    .step-arrow { color: var(--accent); }
+
+    .spinner {
+      display: inline-block; width: 13px; height: 13px; border: 2px solid var(--border);
+      border-top-color: var(--accent2); border-radius: 50%; animation: spin .7s linear infinite;
+    }
+
+    .mc {
+      margin-left: -30px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="badge"> / Project 2 /</div>
+    <h1>Cryptography Lab</h1>
+    <p>Learn with us! From Caesar Cipher to Modern Encryption Standards</p>
+  </header>
+
+  <!-- ERA SELECTOR -->
+  <div class="era-nav">
+    <button class="era-btn active" id="era-classical" onclick="switchEra('classical')">
+      <div class="era-title">📜 Classical Cryptography</div>
+      <div class="era-sub">Caesar Cipher</div>
+    </button>
+    <button class="era-btn" id="era-modern" onclick="switchEra('modern')">
+      <div class="era-title">⚡ Modern Cryptography</div>
+      <div class="era-sub"><span class="mc">AES-256 · RSA · SHA-256</span></div>
+    </button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- CLASSICAL ERA — CAESAR CIPHER                       -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div id="era-sec-classical" class="era-section visible">
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('classical','encrypt')">🔒 Encrypt</button>
+      <button class="tab"        onclick="switchTab('classical','decrypt')">🔓 Decrypt</button>
+      <button class="tab"        onclick="switchTab('classical','brute')"  >💥 Brute Force</button>
+    </div>
+
+    <!-- ── CAESAR: ENCRYPT ──────────────────────────────── -->
+    <div id="sec-classical-encrypt" class="section visible">
+      <div class="card">
+        <div class="card-title">
+          <span>📝 &nbsp; Plaintext — your original message</span>
+          <span class="info-tag edu">educational cipher</span>
+        </div>
+        <textarea id="enc-input" placeholder="Type your secret message here..."></textarea>
+
+        <div class="shift-row">
+          <span class="shift-label">🔑 Shift Key</span>
+          <input type="range" id="enc-shift" min="1" max="25" value="3"
+            oninput="document.getElementById('enc-val').textContent=this.value; runEncrypt()">
+          <span class="shift-badge" id="enc-val">3</span>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="runEncrypt()">🔒 Encrypt</button>
+          <button class="btn btn-danger"  onclick="clearSec('encrypt')">🗑 Clear</button>
+        </div>
+      </div>
+
+      <div class="card" id="enc-out" style="display:none">
+        <div class="card-title"><span class="dot"></span> &nbsp; Output</div>
+        <div class="output-grid">
+          <div class="output-box">
+            <div class="output-box-label">Original</div>
+            <div class="output-text" id="enc-original">—</div>
+          </div>
+          <div class="output-box">
+            <div class="output-box-label">Encrypted <button class="copy-btn" onclick="copyEl('enc-encrypted')">📋 copy</button></div>
+            <div class="output-text encrypted" id="enc-encrypted">—</div>
+          </div>
+        </div>
+        <div class="pills" id="enc-pills"></div>
+        <div class="verify pass" id="enc-verify" style="display:none">✅ &nbsp; Verification PASSED — decrypting the output restores the original.</div>
+      </div>
+    </div>
+
+    <!-- ── CAESAR: DECRYPT ──────────────────────────────── -->
+    <div id="sec-classical-decrypt" class="section">
+      <div class="card">
+        <div class="card-title">🔐 &nbsp; Ciphertext — paste encrypted message</div>
+        <textarea id="dec-input" placeholder="Paste the encrypted ciphertext here..."></textarea>
+
+        <div class="shift-row">
+          <span class="shift-label">🔑 Shift Key</span>
+          <input type="range" id="dec-shift" min="1" max="25" value="3"
+            oninput="document.getElementById('dec-val').textContent=this.value; runDecrypt()">
+          <span class="shift-badge" id="dec-val">3</span>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="runDecrypt()">🔓 Decrypt</button>
+          <button class="btn btn-danger"  onclick="clearSec('decrypt')">🗑 Clear</button>
+        </div>
+      </div>
+
+      <div class="card" id="dec-out" style="display:none">
+        <div class="card-title"><span class="dot"></span> &nbsp; Output</div>
+        <div class="output-grid">
+          <div class="output-box">
+            <div class="output-box-label">Ciphertext</div>
+            <div class="output-text encrypted" id="dec-cipher">—</div>
+          </div>
+          <div class="output-box">
+            <div class="output-box-label">Decrypted <button class="copy-btn" onclick="copyEl('dec-decrypted')">📋 copy</button></div>
+            <div class="output-text decrypted" id="dec-decrypted">—</div>
+          </div>
+        </div>
+        <div class="pills" id="dec-pills"></div>
+      </div>
+    </div>
+
+    <!-- ── CAESAR: BRUTE FORCE ──────────────────────────── -->
+    <div id="sec-classical-brute" class="section">
+      <div class="card">
+        <div class="card-title">💥 &nbsp; Brute Force — try all 25 possible keys</div>
+        <textarea id="bf-input" placeholder="Paste intercepted ciphertext here..."></textarea>
+        <div class="btn-row" style="margin-top:14px">
+          <button class="btn btn-primary" onclick="runBrute()">💥 Run Attack</button>
+          <button class="btn btn-danger"  onclick="clearSec('brute')">🗑 Clear</button>
+        </div>
+      </div>
+
+      <div class="empty" id="bf-empty">
+        <span class="icon">🔍</span>
+        Paste a ciphertext above and click <strong>Run Attack</strong>.<br>
+        All 25 possible keys will be tried instantly.
+      </div>
+
+      <div class="card" id="bf-out" style="display:none">
+        <div class="card-title">Results — scan for readable English</div>
+        <div class="bf-scroll" id="bf-list"></div>
+        <div class="note warn">
+          ⚠️ <strong>Vulnerability:</strong> Caesar Cipher has only 25 possible keys — an attacker
+          tries them all in milliseconds. This is exactly why the industry moved to key spaces
+          with 2<sup>256</sup> possibilities. See the <strong>Modern Cryptography</strong> tab above.
+        </div>
+      </div>
+    </div>
+
+    <!-- ── QUIZ: CAESAR CIPHER ──────────────────────────── -->
+    <div class="card quiz-card">
+      <div id="quiz-caesar"></div>
+    </div>
+
+    <!-- ── WHY THIS MATTERS / TRANSITION CARD ───────────── -->
+    <div class="card" style="border-color: rgba(168,85,247,.3); background: linear-gradient(135deg, var(--card), rgba(168,85,247,.05));">
+      <div class="card-title">🎓 &nbsp; Why Learn a "Broken" Cipher?</div>
+      <p style="font-size:13px; line-height:1.7; color:var(--text)">
+       The Caesar Cipher is no longer used to protect real-world data because it is very easy to break.
+      However, it introduces the fundamental concepts that all modern encryption systems still rely on:
+      <strong>plaintext → encryption algorithm + key → ciphertext</strong>, and the reverse process for decryption.
+      Learning this basic structure helps you understand how modern cryptographic algorithms work.
+      Once you master these concepts, advanced systems such as AES and RSA become much easier to understand. 
+      Visit the <strong>Modern Cryptography section</strong> to discover how these same principles are applied in today's industry-grade security systems.
+      The Caesar Cipher is not important because it is secure;
+       it is important because it teaches the foundations of encryption.
+      </p>
+    </div>
+
+  </div><!-- /era-sec-classical -->
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- MODERN ERA — AES · RSA · SHA-256                    -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div id="era-sec-modern" class="era-section">
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('modern','aes')">🧱 AES-256</button>
+      <button class="tab"        onclick="switchTab('modern','rsa')">🗝️ RSA</button>
+      <button class="tab"        onclick="switchTab('modern','hash')">#️⃣ SHA-256</button>
+      <button class="tab"        onclick="switchTab('modern','calc')">⏱️ Crack Time</button>
+      <button class="tab"        onclick="switchTab('modern','breach')">🩸 Real Breach</button>
+      <button class="tab"        onclick="switchTab('modern','compare')">📊 Compare</button>
+    </div>
+
+    <!-- ═══ AES-256 (symmetric) ═══ -->
+    <div id="sec-modern-aes" class="section visible">
+
+      <div class="card">
+        <div class="card-title">
+          <span>🧱 &nbsp; AES-256-GCM — Symmetric Encryption</span>
+          <span class="info-tag real">real Web Crypto API</span>
+        </div>
+        <p style="font-size:12.5px; color:var(--muted); line-height:1.6; margin-bottom:14px">
+          AES-256-GCM uses one shared secret key to both encrypt and decrypt data.
+          This follows the same basic idea as the Caesar Cipher:
+          a key transforms readable text (plaintext) into unreadable text (ciphertext), 
+          and the same key is used to reverse the process.
+
+          The difference is that, instead of a simple shift value between 1 and 25, AES uses a 256-bit randomly generated key,
+          creating <strong>2²⁵⁶</strong> possible keys — an unimaginably large number that makes brute-force attacks practically impossible with current technology.
+          AES is one of the most widely used encryption standards today and is used to secure sensitive information in many modern systems, including online banking,
+          secure applications, and internet communications such as HTTPS.
+        </p>
+
+        <label class="field-label">Plaintext message</label>
+        <textarea id="aes-input" placeholder="Type a message to encrypt with AES-256..."></textarea>
+
+        <div class="btn-row" style="margin-top:14px">
+          <button class="btn btn-purple" onclick="aesGenerateKey()">🎲 Generate 256-bit Key</button>
+          <button class="btn btn-primary" id="aes-encrypt-btn" onclick="aesEncrypt()" disabled>🔒 Encrypt</button>
+          <button class="btn btn-danger" onclick="aesClear()">🗑 Clear</button>
+        </div>
+
+        <div id="aes-key-display" style="display:none; margin-top:14px">
+          <div class="field-label">Generated Key (256-bit, base64 — keep this secret!)</div>
+          <div class="key-box" id="aes-key-text">—</div>
+        </div>
+      </div>
+
+      <div class="card" id="aes-out" style="display:none">
+        <div class="card-title"><span class="dot purple"></span> &nbsp; Encryption Output</div>
+
+        <div class="step-flow">
+          <span class="step-box">Plaintext</span><span class="step-arrow">→</span>
+          <span class="step-box">Generate random IV (nonce)</span><span class="step-arrow">→</span>
+          <span class="step-box">AES-256-GCM encrypt</span><span class="step-arrow">→</span>
+          <span class="step-box">Ciphertext + Auth Tag</span>
+        </div>
+
+        <div class="output-grid">
+          <div class="output-box">
+            <div class="output-box-label">IV / Nonce (96-bit, random per message)</div>
+            <div class="output-text" id="aes-iv">—</div>
+          </div>
+          <div class="output-box">
+            <div class="output-box-label">Ciphertext (base64) <button class="copy-btn" onclick="copyEl('aes-ciphertext')">📋 copy</button></div>
+            <div class="output-text encrypted" id="aes-ciphertext">—</div>
+          </div>
+        </div>
+
+        <div class="pills" id="aes-pills"></div>
+
+        <div style="margin-top:16px">
+          <button class="btn btn-primary" onclick="aesDecrypt()">🔓 Decrypt it back</button>
+        </div>
+
+        <div id="aes-decrypted-box" style="display:none; margin-top:14px">
+          <div class="output-box">
+            <div class="output-box-label">Decrypted</div>
+            <div class="output-text decrypted" id="aes-decrypted">—</div>
+          </div>
+          <div class="verify pass" id="aes-verify" style="display:none">✅ &nbsp; GCM authentication tag verified — message is authentic and untampered.</div>
+        </div>
+      </div>
+
+      <div class="note">
+        💡 <strong>Why GCM mode?</strong> AES is a "block cipher" — it only knows how to scramble one
+        16-byte block. GCM is the mode that chains blocks together AND adds an authentication tag,
+        so any tampering with the ciphertext is detected on decryption. AES alone ≠ secure; AES + a good mode = secure.
+      </div>
+
+      <div class="card quiz-card">
+        <div id="quiz-aes"></div>
+      </div>
+    </div>
+
+    <!-- ═══ RSA (asymmetric) ═══ -->
+    <div id="sec-modern-rsa" class="section">
+
+      <div class="card">
+        <div class="card-title">
+          <span>🗝️ &nbsp; RSA-2048 — Asymmetric Encryption</span>
+          <span class="info-tag real">real Web Crypto API</span>
+        </div>
+        <p style="font-size:12.5px; color:var(--muted); line-height:1.6; margin-bottom:14px">
+          AES needs both sides to already share a secret key — but how do two strangers (you and a
+          website) agree on one over an open network? RSA solves that: a <strong style="color:var(--text)">public key</strong>
+          anyone can use to lock data, and a <strong style="color:var(--text)">private key</strong> only you hold to unlock it.
+          This is how HTTPS, SSH, and PGP exchange their first secret.
+        </p>
+
+        <button class="btn btn-purple" onclick="rsaGenerateKeys()" id="rsa-gen-btn">
+          🎲 Generate RSA Key Pair (2048-bit)
+        </button>
+
+        <div id="rsa-keys-display" style="display:none; margin-top:14px">
+          <div class="output-grid">
+            <div class="output-box">
+              <div class="output-box-label">🌍 Public Key <span style="color:var(--muted); font-weight:400">(share freely)</span></div>
+              <div class="key-box" id="rsa-pub-text">—</div>
+            </div>
+            <div class="output-box">
+              <div class="output-box-label">🔒 Private Key <span style="color:var(--red); font-weight:400">(never share!)</span></div>
+              <div class="key-box" id="rsa-priv-text">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="rsa-msg-card" style="display:none">
+        <div class="card-title">📨 &nbsp; Encrypt with the Public Key</div>
+        <label class="field-label">Short message (RSA can only encrypt small payloads — that's normal!)</label>
+        <textarea id="rsa-input" placeholder="e.g. a session key, a password, a short note..." style="min-height:70px"></textarea>
+
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn btn-primary" onclick="rsaEncrypt()">🔒 Encrypt with Public Key</button>
+          <button class="btn btn-danger" onclick="rsaClearMsg()">🗑 Clear</button>
+        </div>
+      </div>
+
+      <div class="card" id="rsa-out" style="display:none">
+        <div class="card-title"><span class="dot purple"></span> &nbsp; Output</div>
+
+        <div class="step-flow">
+          <span class="step-box">Message</span><span class="step-arrow">→</span>
+          <span class="step-box">Encrypt with PUBLIC key</span><span class="step-arrow">→</span>
+          <span class="step-box">Ciphertext</span><span class="step-arrow">→</span>
+          <span class="step-box">Decrypt with PRIVATE key</span>
+        </div>
+
+        <div class="output-box">
+          <div class="output-box-label">Ciphertext (base64) <button class="copy-btn" onclick="copyEl('rsa-ciphertext')">📋 copy</button></div>
+          <div class="output-text encrypted" id="rsa-ciphertext">—</div>
+        </div>
+
+        <div style="margin-top:14px">
+          <button class="btn btn-primary" onclick="rsaDecrypt()">🔓 Decrypt with Private Key</button>
+        </div>
+
+        <div id="rsa-decrypted-box" style="display:none; margin-top:14px">
+          <div class="output-box">
+            <div class="output-box-label">Decrypted</div>
+            <div class="output-text decrypted" id="rsa-decrypted">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="note">
+        💡 <strong>The real-world handshake:</strong> RSA is slow and size-limited, so nobody encrypts
+        whole files with it. Instead: RSA encrypts a small random <em>AES key</em>, then that AES key
+        encrypts the actual data at high speed. This combo is literally what happens every time you
+        load an <code>https://</code> site — it's called a "TLS handshake."
+      </div>
+
+      <div class="card quiz-card">
+        <div id="quiz-rsa"></div>
+      </div>
+    </div>
+
+    <!-- ═══ SHA-256 (hashing) ═══ -->
+    <div id="sec-modern-hash" class="section">
+
+      <div class="card">
+        <div class="card-title">
+          <span>#️⃣ &nbsp; SHA-256 — Cryptographic Hashing</span>
+          <span class="info-tag real">real Web Crypto API</span>
+        </div>
+        <p style="font-size:12.5px; color:var(--muted); line-height:1.6; margin-bottom:14px">
+          Hashing isn't encryption — there's no key, and it's <strong style="color:var(--text)">one-way</strong>
+          (you can never reverse a hash back to the original). Its job is integrity: prove data
+          wasn't altered, and store passwords without ever storing the password itself.
+        </p>
+
+        <label class="field-label">Text to hash</label>
+        <textarea id="hash-input" placeholder="Type anything — even one changed letter completely changes the hash..." style="min-height:80px"></textarea>
+
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn btn-primary" onclick="runHash()">#️⃣ Generate SHA-256 Hash</button>
+          <button class="btn btn-danger" onclick="hashClear()">🗑 Clear</button>
+        </div>
+      </div>
+
+      <div class="card" id="hash-out" style="display:none">
+        <div class="card-title"><span class="dot purple"></span> &nbsp; Hash Output (256 bits = 64 hex characters, always)</div>
+        <div class="output-box">
+          <div class="output-box-label">SHA-256 Digest <button class="copy-btn" onclick="copyEl('hash-result')">📋 copy</button></div>
+          <div class="output-text hash" id="hash-result" style="font-size:13px">—</div>
+        </div>
+        <div class="pills" id="hash-pills"></div>
+      </div>
+
+      <!-- AVALANCHE EFFECT DEMO -->
+      <div class="card">
+        <div class="card-title">🌊 &nbsp; The Avalanche Effect — Try It Live</div>
+        <p style="font-size:12.5px; color:var(--muted); margin-bottom:10px; line-height:1.6">
+          Change a single character below and watch the entire hash transform. This is what makes
+          hashing perfect for tamper detection — even a 1-bit change is unmissable.
+        </p>
+        <div class="output-grid">
+          <div class="output-box">
+            <label class="field-label">Version A (try editing!)</label>
+            <input type="text" id="aval-a" value="DecodeLabs2026" oninput="runAvalanche()">
+            <div class="output-text hash" id="aval-hash-a" style="margin-top:8px; font-size:11px">—</div>
+          </div>
+          <div class="output-box">
+            <label class="field-label">Version B (try editing!)</label>
+            <input type="text" id="aval-b" value="DecodeLabs2027" oninput="runAvalanche()">
+            <div class="output-text hash" id="aval-hash-b" style="margin-top:8px; font-size:11px">—</div>
+          </div>
+        </div>
+        <div class="note" id="aval-diff-note">Comparing hashes...</div>
+      </div>
+
+      <div class="note warn">
+        ⚠️ <strong>Common misconception:</strong> "Hashing a password" and "encrypting a password" are
+        NOT the same. Encrypted data can be decrypted back. A properly hashed password can never be
+        reversed — when you log in, the site hashes what you typed and compares hashes, never
+        storing or recovering your actual password.
+      </div>
+
+      <div class="card quiz-card">
+        <div id="quiz-hash"></div>
+      </div>
+    </div>
+
+    <!-- ═══ BRUTE FORCE TIME CALCULATOR ═══ -->
+    <div id="sec-modern-calc" class="section">
+
+      <div class="card">
+        <div class="card-title">
+          <span>⏱️ &nbsp; How Long Would It Actually Take to Crack This?</span>
+          <span class="info-tag real">real math</span>
+        </div>
+        <p style="font-size:12.5px; color:var(--muted); line-height:1.7; margin-bottom:14px">
+          The Caesar Cipher's brute-force demo earlier cracked itself in milliseconds because it only
+          has <strong style="color:var(--text)">25 keys</strong>. AES-256 has
+          <strong style="color:var(--text)">2²⁵⁶ keys</strong> — a number so large that "fast computers"
+          stop being relevant. Pick an attacker below and see for yourself.
+        </p>
+
+        <label class="field-label">Algorithm under attack</label>
+        <div class="btn-row" id="calc-algo-buttons" style="margin-bottom:14px">
+          <button class="btn btn-primary" onclick="setCalcAlgo('caesar', this)">📜 Caesar (25 keys)</button>
+          <button class="btn" onclick="setCalcAlgo('aes128', this)">🧱 AES-128</button>
+          <button class="btn" onclick="setCalcAlgo('aes256', this)">🧱 AES-256</button>
+          <button class="btn" onclick="setCalcAlgo('aes256q', this)">⚛️ AES-256 (quantum computer)</button>
+        </div>
+
+        <label class="field-label">Attacker's speed</label>
+        <div class="btn-row" id="calc-speed-buttons">
+          <button class="btn btn-primary" onclick="setCalcSpeed(1e7, this)">💻 Laptop — 10M keys/sec</button>
+          <button class="btn" onclick="setCalcSpeed(1e9, this)">🎮 Gaming GPU — 1B keys/sec</button>
+          <button class="btn" onclick="setCalcSpeed(1e12, this)">🖥️ GPU Cluster — 1T keys/sec</button>
+          <button class="btn" onclick="setCalcSpeed(1e19, this)">🌍 Every computer on Earth — 10¹⁹ keys/sec</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot purple"></span> &nbsp; Result</div>
+
+        <div class="output-grid">
+          <div class="output-box">
+            <div class="output-box-label">Total possible keys</div>
+            <div class="output-text" id="calc-keyspace" style="font-size:18px; font-weight:700">—</div>
+          </div>
+          <div class="output-box">
+            <div class="output-box-label">Time to try them all</div>
+            <div class="output-text decrypted" id="calc-time" style="font-size:18px; font-weight:700">—</div>
+          </div>
+        </div>
+
+        <div class="note" id="calc-relatable" style="margin-top:14px">Select an algorithm and speed above.</div>
+      </div>
+
+      <div class="note warn">
+        ⚛️ <strong>About the "quantum computer" option:</strong> Grover's algorithm is a real quantum
+        algorithm that could theoretically search a keyspace faster — but for AES it only ever halves
+        the <em>exponent</em>, not the security. AES-256 under a quantum attack behaves roughly like a
+        128-bit cipher: still computationally absurd to crack. This is precisely why NIST recommends
+        AES-256 specifically for long-term, quantum-resistant data protection.
+      </div>
+    </div>
+
+    <!-- ═══ REAL-WORLD BREACH: HEARTBLEED ═══ -->
+    <div id="sec-modern-breach" class="section">
+
+      <div class="card">
+        <div class="card-title">
+          <span>🩸 &nbsp; Case Study: Heartbleed (CVE-2014-0160)</span>
+          <span class="info-tag real">real, documented CVE</span>
+        </div>
+        <p style="font-size:13px; line-height:1.7; color:var(--text)">
+          Here's an uncomfortable truth this whole lab has been dancing around: <strong>AES, RSA, and
+          SHA-256 being mathematically unbreakable doesn't mean your data is safe.</strong> Heartbleed
+          is the most famous proof of that. It was not caused by a weakness in the cryptography itself, 
+          but by a bug in the implementation of the OpenSSL library, which is used to secure internet traffic. 
+          The cryptography was never broken — the code
+          <em>around</em> it was.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📋 &nbsp; The Facts</div>
+        <div class="pills" style="margin-top:0">
+          <span class="pill">🗓️ Disclosed April 7, 2014</span>
+          <span class="pill">📦 OpenSSL versions 1.0.1 – 1.0.1f</span>
+          <span class="pill">🌐 ~17% of HTTPS servers affected at disclosure</span>
+          <span class="pill">⏳ Existed silently for ~2 years before discovery</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔍 &nbsp; How the Bug Actually Worked</div>
+
+        <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px; line-height:1.6">
+          OpenSSL's "heartbeat" feature is a small ping to keep a secure connection alive. The request
+          format is simple: <em>"Here's a few bytes of data, and here's how many bytes I'm sending."</em>
+          The server was supposed to just echo it back, proving the connection works.
+        </p>
+
+        <div class="step-flow" style="margin:14px 0">
+          <span class="step-box">Attacker sends 1 byte</span><span class="step-arrow">→</span>
+          <span class="step-box">but claims length = 65,535 bytes</span><span class="step-arrow">→</span>
+          <span class="step-box">server never checks the claim</span><span class="step-arrow">→</span>
+          <span class="step-box">server echoes back 64KB of its own memory</span>
+        </div>
+
+        <div class="key-box" style="margin-top:12px; color:var(--orange); font-size:12px; white-space:pre-wrap; word-break:normal">
+memcpy(bp, pl, payload);
+
+// 'payload' is the LENGTH THE ATTACKER CLAIMED.
+// It was never verified against how much data they
+// actually sent. This one missing bounds-check is
+// the entire vulnerability.
+        </div>
+
+        <p style="font-size:12.5px; color:var(--muted); margin-top:12px; line-height:1.6">
+          That leaked memory could contain anything sitting near the request in RAM — including
+          <strong style="color:var(--text)">usernames, passwords, session cookies, and even the
+          server's private SSL key.</strong> Repeat the request, and you leak a different 64KB chunk
+          every time.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🎓 &nbsp; Why This Matters For Everything Else In This Lab</div>
+        <p style="font-size:13px; line-height:1.7; color:var(--text)">
+          Heartbleed didn't crack AES. It didn't factor an RSA key. It didn't reverse a SHA-256 hash.
+          It walked straight past all of it by exploiting a missing length check in
+          <strong>plain C code</strong> — the unglamorous plumbing that connects the math to the real world.
+        </p>
+        <div class="note" style="margin-top:12px">
+          💡 <strong>The takeaway:</strong> Strong cryptography is necessary but never sufficient.
+          A system is only as secure as its weakest implementation detail — which is exactly why
+          real security work is mostly about careful engineering, code review, and bounds-checking,
+          not inventing new math.
+        </div>
+      </div>
+
+      <div class="card quiz-card">
+        <div id="quiz-breach"></div>
+      </div>
+    </div>
+
+
+    <div id="sec-modern-compare" class="section">
+      <div class="card">
+        <div class="card-title">📊 &nbsp; Classical vs. Modern — Side by Side</div>
+        <div style="overflow-x:auto">
+        <table class="compare-table">
+          <thead>
+            <tr><th>Property</th><th>Caesar Cipher</th><th>AES-256</th><th>RSA-2048</th><th>SHA-256</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Type</td><td>Symmetric</td><td>Symmetric</td><td>Asymmetric</td><td>One-way hash</td></tr>
+            <tr><td>Key space</td><td class="tag-weak">25</td><td class="tag-strong">2²⁵⁶</td><td class="tag-strong">2²⁰⁴⁸-bit modulus</td><td>—</td></tr>
+            <tr><td>Reversible?</td><td>Yes (trivially)</td><td>Yes (with key)</td><td>Yes (with private key)</td><td class="tag-strong">No, by design</td></tr>
+            <tr><td>Speed</td><td>Instant</td><td class="tag-strong">Very fast</td><td class="tag-weak">Slow</td><td class="tag-strong">Very fast</td></tr>
+            <tr><td>Brute-forceable?</td><td class="tag-weak">Yes, in ms</td><td class="tag-strong">No (billions of years)</td><td class="tag-strong">No (needs factoring)</td><td>N/A</td></tr>
+            <tr><td>Real-world use today</td><td class="tag-weak">None (teaching only)</td><td class="tag-strong">Files, HTTPS bulk data, WhatsApp</td><td class="tag-strong">Key exchange, signatures, SSH</td><td class="tag-strong">Passwords, blockchains, file integrity</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔗 &nbsp; How They Actually Work Together (TLS / HTTPS)</div>
+        <div class="step-flow">
+          <span class="step-box">1. RSA exchanges a secret</span><span class="step-arrow">→</span>
+          <span class="step-box">2. AES encrypts the actual traffic</span><span class="step-arrow">→</span>
+          <span class="step-box">3. SHA-256 verifies nothing was tampered</span>
+        </div>
+        <p style="font-size:12.5px; color:var(--muted); line-height:1.7; margin-top:10px">
+          No real system picks just one algorithm — they're layered because each one is good at
+          exactly one job. This is the same IPO model (Input → Process → Output) from the Caesar
+          slide deck, just with industrial-grade locks instead of a shift wheel.
+        </p>
+      </div>
+    </div>
+
+  </div><!-- /era-sec-modern -->
+
+  <footer>
+   &nbsp; DecodeLabs — Cyber Security Internship &nbsp;
+  </footer>
+
+</div><!-- /wrapper -->
+
+<script>
+
+  /* ════════════════════════════════════════════════════ */
+  /* NAVIGATION — Era switching + Tab switching            */
+  /* ════════════════════════════════════════════════════ */
+
+  function switchEra(era) {
+    document.getElementById('era-classical').classList.toggle('active', era === 'classical');
+    document.getElementById('era-modern').classList.toggle('active', era === 'modern');
+    document.getElementById('era-sec-classical').classList.toggle('visible', era === 'classical');
+    document.getElementById('era-sec-modern').classList.toggle('visible', era === 'modern');
+  }
+
+  const TAB_GROUPS = {
+    classical: ['encrypt', 'decrypt', 'brute'],
+    modern:    ['aes', 'rsa', 'hash', 'calc', 'breach', 'compare']
+  };
+
+  function switchTab(era, name) {
+    const group = TAB_GROUPS[era];
+    const tabsContainer = document.getElementById('era-sec-' + era).querySelector('.tabs');
+    tabsContainer.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', group[i] === name);
+    });
+    group.forEach(n => {
+      document.getElementById('sec-' + era + '-' + n).classList.remove('visible');
+    });
+    document.getElementById('sec-' + era + '-' + name).classList.add('visible');
+  }
+
+
+  /* ════════════════════════════════════════════════════ */
+  /* CLASSICAL — CAESAR CIPHER (unchanged core logic)      */
+  /* ════════════════════════════════════════════════════ */
+
+  function caesar(text, shift) {
+    return text.split('').map(ch => {
+      if (/[a-zA-Z]/.test(ch)) {
+        const base = ch >= 'a' ? 97 : 65;
+        return String.fromCharCode(((ch.charCodeAt(0) - base + shift) % 26) + base);
+      }
+      return ch;
+    }).join('');
+  }
+
+  function encrypt(text, shift) { return caesar(text, ((shift % 26) + 26) % 26); }
+  function decrypt(text, shift) { return caesar(text, ((26 - shift) % 26 + 26) % 26); }
+
+  function runEncrypt() {
+    const text  = document.getElementById('enc-input').value;
+    const shift = parseInt(document.getElementById('enc-shift').value);
+    if (!text.trim()) { document.getElementById('enc-out').style.display = 'none'; return; }
+    const enc = encrypt(text, shift);
+    const dec = decrypt(enc, shift);
+    document.getElementById('enc-original').textContent  = text;
+    document.getElementById('enc-encrypted').textContent = enc;
+    document.getElementById('enc-pills').innerHTML       = makePills(text, shift);
+    document.getElementById('enc-verify').style.display  = (dec === text) ? 'flex' : 'none';
+    document.getElementById('enc-out').style.display = 'block';
+  }
+
+  function runDecrypt() {
+    const text  = document.getElementById('dec-input').value;
+    const shift = parseInt(document.getElementById('dec-shift').value);
+    if (!text.trim()) { document.getElementById('dec-out').style.display = 'none'; return; }
+    const dec = decrypt(text, shift);
+    document.getElementById('dec-cipher').textContent    = text;
+    document.getElementById('dec-decrypted').textContent = dec;
+    document.getElementById('dec-pills').innerHTML       = makePills(text, shift);
+    document.getElementById('dec-out').style.display = 'block';
+  }
+
+  function runBrute() {
+    const text = document.getElementById('bf-input').value;
+    if (!text.trim()) return;
+    let html = '';
+    for (let k = 1; k <= 25; k++) {
+      const attempt = decrypt(text, k);
+      const hit = isReadable(attempt);
+      html += `<div class="bf-row ${hit ? 'hit' : ''}">
+        <span class="bf-key">K=${k}</span>
+        <span class="bf-text">${escHtml(attempt)}</span>
+        ${hit ? '<span class="hit-badge">✅ likely</span>' : ''}
+      </div>`;
+    }
+    document.getElementById('bf-list').innerHTML = html;
+    document.getElementById('bf-out').style.display   = 'block';
+    document.getElementById('bf-empty').style.display = 'none';
+  }
+
+  const COMMON = new Set(['the','be','to','of','and','a','in','that','have','it','for','not',
+    'on','with','he','as','you','do','at','this','but','his','by','from','or','she','an','will',
+    'my','one','all','would','there','their','what','so','up','out','if','about','who','get',
+    'which','go','me','hello','world','secret','message','attack','cipher','data','secure','key',
+    'shift','code','project','decode','labs','encrypt','decrypt','password','safe','test','is',
+    'are','was','were','can','here','now','today','team','work','good','yes','no','please','thanks']);
+
+  function isReadable(text) {
+    const words = text.toLowerCase().split(/\s+/).filter(w => w.length > 0);
+    const hits  = words.filter(w => COMMON.has(w.replace(/[^a-z]/g,''))).length;
+    // Short messages (1-2 words) only need 1 dictionary hit; longer ones need proportionally more
+    const threshold = words.length <= 2 ? 1 : Math.max(2, Math.ceil(words.length * 0.25));
+    return hits >= threshold;
+  }
+
+  function makePills(text, shift) {
+    const letters = (text.match(/[a-zA-Z]/g) || []).length;
+    const other   = text.length - letters;
+    return `<span class="pill">🔤 ${letters} letters shifted</span>
+            <span class="pill">➖ ${other} chars unchanged</span>
+            <span class="pill">🔑 shift = ${shift}</span>
+            <span class="pill">📏 length = ${text.length}</span>`;
+  }
+
+  function clearSec(name) {
+    if (name === 'encrypt') {
+      document.getElementById('enc-input').value = '';
+      document.getElementById('enc-out').style.display = 'none';
+    } else if (name === 'decrypt') {
+      document.getElementById('dec-input').value = '';
+      document.getElementById('dec-out').style.display = 'none';
+    } else {
+      document.getElementById('bf-input').value = '';
+      document.getElementById('bf-out').style.display   = 'none';
+      document.getElementById('bf-empty').style.display = 'block';
+    }
+  }
+
+  document.getElementById('enc-input').addEventListener('input', runEncrypt);
+  document.getElementById('dec-input').addEventListener('input', runDecrypt);
+
+
+  /* ════════════════════════════════════════════════════ */
+  /* SHARED HELPERS                                        */
+  /* ════════════════════════════════════════════════════ */
+
+  function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function copyEl(id) {
+    const t = document.getElementById(id).textContent;
+    navigator.clipboard.writeText(t).then(() => {
+      const btn = event.target;
+      const orig = btn.textContent;
+      btn.textContent = '✅ copied';
+      setTimeout(() => btn.textContent = orig, 1500);
+    }).catch(() => {});
+  }
+
+  // ArrayBuffer <-> base64 (Web Crypto deals in raw bytes, we need text for display)
+  function bufToBase64(buf) {
+    return btoa(String.fromCharCode(...new Uint8Array(buf)));
+  }
+  function base64ToBuf(b64) {
+    return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  }
+  function bufToHex(buf) {
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+  }
+
+
+  /* ════════════════════════════════════════════════════ */
+  /* MODERN — AES-256-GCM  (real crypto.subtle calls)      */
+  /* ════════════════════════════════════════════════════ */
+
+  let aesKey = null;       // CryptoKey object, kept in memory only
+  let aesKeyRawB64 = '';
+  let aesIvBuf = null;
+  let aesCiphertextBuf = null;
+
+  async function aesGenerateKey() {
+    aesKey = await crypto.subtle.generateKey(
+      { name: 'AES-GCM', length: 256 },
+      true,                       // extractable, so we can display it for the demo
+      ['encrypt', 'decrypt']
+    );
+    const raw = await crypto.subtle.exportKey('raw', aesKey);
+    aesKeyRawB64 = bufToBase64(raw);
+
+    document.getElementById('aes-key-text').textContent = aesKeyRawB64;
+    document.getElementById('aes-key-display').style.display = 'block';
+    document.getElementById('aes-encrypt-btn').disabled = false;
+  }
+
+  async function aesEncrypt() {
+    const text = document.getElementById('aes-input').value;
+    if (!text.trim() || !aesKey) return;
+
+    // GCM requires a fresh random IV (nonce) every single time — never reuse one with the same key
+    aesIvBuf = crypto.getRandomValues(new Uint8Array(12));
+
+    const encoded = new TextEncoder().encode(text);
+    const ciphertextBuf = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv: aesIvBuf },
+      aesKey,
+      encoded
+    );
+    aesCiphertextBuf = ciphertextBuf;
+
+    document.getElementById('aes-iv').textContent = bufToBase64(aesIvBuf);
+    document.getElementById('aes-ciphertext').textContent = bufToBase64(ciphertextBuf);
+
+    const bytes = ciphertextBuf.byteLength;
+    document.getElementById('aes-pills').innerHTML = `
+      <span class="pill">📦 ${bytes} bytes ciphertext</span>
+      <span class="pill">🧮 256-bit key</span>
+      <span class="pill">🔁 mode: GCM</span>
+      <span class="pill">🧷 includes auth tag</span>`;
+
+    document.getElementById('aes-out').style.display = 'block';
+    document.getElementById('aes-decrypted-box').style.display = 'none';
+  }
+
+  async function aesDecrypt() {
+    if (!aesCiphertextBuf || !aesKey) return;
+    try {
+      const decryptedBuf = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: aesIvBuf },
+        aesKey,
+        aesCiphertextBuf
+      );
+      const text = new TextDecoder().decode(decryptedBuf);
+      document.getElementById('aes-decrypted').textContent = text;
+      document.getElementById('aes-verify').style.display = 'flex';
+      document.getElementById('aes-decrypted-box').style.display = 'block';
+    } catch (e) {
+      document.getElementById('aes-decrypted').textContent = '❌ Decryption failed — data may have been tampered with (GCM auth check failed).';
+      document.getElementById('aes-verify').style.display = 'none';
+      document.getElementById('aes-decrypted-box').style.display = 'block';
+    }
+  }
+
+  function aesClear() {
+    document.getElementById('aes-input').value = '';
+    document.getElementById('aes-out').style.display = 'none';
+    document.getElementById('aes-decrypted-box').style.display = 'none';
+  }
+
+
+  /* ════════════════════════════════════════════════════ */
+  /* MODERN — RSA-2048  (real crypto.subtle calls)         */
+  /* ════════════════════════════════════════════════════ */
+
+  let rsaKeyPair = null;
+  let rsaCiphertextBuf = null;
+
+  async function rsaGenerateKeys() {
+    const btn = document.getElementById('rsa-gen-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Generating 2048-bit keys...';
+
+    rsaKeyPair = await crypto.subtle.generateKey(
+      {
+        name: 'RSA-OAEP',
+        modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+        hash: 'SHA-256'
+      },
+      true,
+      ['encrypt', 'decrypt']
+    );
+
+    const pubRaw  = await crypto.subtle.exportKey('spki', rsaKeyPair.publicKey);
+    const privRaw = await crypto.subtle.exportKey('pkcs8', rsaKeyPair.privateKey);
+
+    document.getElementById('rsa-pub-text').textContent  = bufToBase64(pubRaw);
+    document.getElementById('rsa-priv-text').textContent = bufToBase64(privRaw);
+    document.getElementById('rsa-keys-display').style.display = 'block';
+    document.getElementById('rsa-msg-card').style.display = 'block';
+
+    btn.disabled = false;
+    btn.innerHTML = '🔄 Regenerate Key Pair';
+  }
+
+  async function rsaEncrypt() {
+    const text = document.getElementById('rsa-input').value;
+    if (!text.trim() || !rsaKeyPair) return;
+
+    const encoded = new TextEncoder().encode(text);
+    try {
+      const ciphertextBuf = await crypto.subtle.encrypt(
+        { name: 'RSA-OAEP' },
+        rsaKeyPair.publicKey,
+        encoded
+      );
+      rsaCiphertextBuf = ciphertextBuf;
+      document.getElementById('rsa-ciphertext').textContent = bufToBase64(ciphertextBuf);
+      document.getElementById('rsa-out').style.display = 'block';
+      document.getElementById('rsa-decrypted-box').style.display = 'none';
+    } catch (e) {
+      alert('Message too long for RSA-2048 (max ~190 bytes). RSA is meant for small payloads like keys, not full messages — try a shorter input.');
+    }
+  }
+
+  async function rsaDecrypt() {
+    if (!rsaCiphertextBuf || !rsaKeyPair) return;
+    const decryptedBuf = await crypto.subtle.decrypt(
+      { name: 'RSA-OAEP' },
+      rsaKeyPair.privateKey,
+      rsaCiphertextBuf
+    );
+    const text = new TextDecoder().decode(decryptedBuf);
+    document.getElementById('rsa-decrypted').textContent = text;
+    document.getElementById('rsa-decrypted-box').style.display = 'block';
+  }
+
+  function rsaClearMsg() {
+    document.getElementById('rsa-input').value = '';
+    document.getElementById('rsa-out').style.display = 'none';
+    document.getElementById('rsa-decrypted-box').style.display = 'none';
+  }
+
+
+  /* ════════════════════════════════════════════════════ */
+  /* MODERN — SHA-256  (real crypto.subtle calls)          */
+  /* ════════════════════════════════════════════════════ */
+
+  async function sha256(text) {
+    const encoded = new TextEncoder().encode(text);
+    const hashBuf = await crypto.subtle.digest('SHA-256', encoded);
+    return bufToHex(hashBuf);
+  }
+
+  async function runHash() {
+    const text = document.getElementById('hash-input').value;
+    if (!text.trim()) { document.getElementById('hash-out').style.display = 'none'; return; }
+
+    const hash = await sha256(text);
+    document.getElementById('hash-result').textContent = hash;
+    document.getElementById('hash-pills').innerHTML = `
+      <span class="pill">📏 input: ${text.length} chars</span>
+      <span class="pill">#️⃣ output: always 64 hex chars</span>
+      <span class="pill">↩️ one-way (irreversible)</span>`;
+    document.getElementById('hash-out').style.display = 'block';
+  }
+
+  function hashClear() {
+    document.getElementById('hash-input').value = '';
+    document.getElementById('hash-out').style.display = 'none';
+  }
+
+  async function runAvalanche() {
+    const a = document.getElementById('aval-a').value;
+    const b = document.getElementById('aval-b').value;
+    const hashA = await sha256(a);
+    const hashB = await sha256(b);
+
+    document.getElementById('aval-hash-a').textContent = hashA;
+    document.getElementById('aval-hash-b').textContent = hashB;
+
+    // count how many hex characters differ, just for the "wow" factor
+    let diff = 0;
+    for (let i = 0; i < hashA.length; i++) if (hashA[i] !== hashB[i]) diff++;
+    const pct = Math.round((diff / hashA.length) * 100);
+
+    document.getElementById('aval-diff-note').innerHTML =
+      `🌊 <strong>${diff} of ${hashA.length} hex characters differ (${pct}%)</strong> — even though the
+       inputs above differ by one character, the outputs look completely unrelated. That's the
+       avalanche effect: a single bit flip in the input flips roughly half the bits in the output.`;
+  }
+
+  // run once on load so the avalanche demo isn't empty
+  runAvalanche();
+
+
+  /* ════════════════════════════════════════════════════ */
+  /* MODERN — BRUTE FORCE TIME CALCULATOR                  */
+  /* Uses log10 arithmetic throughout — 2^256 overflows    */
+  /* normal JS numbers, so we never materialize the raw    */
+  /* keyspace, only its log10, until final display.        */
+  /* ════════════════════════════════════════════════════ */
+
+  const ALGOS = {
+    caesar:  { label: 'Caesar Cipher',          log10keys: Math.log10(25),        display: '25' },
+    aes128:  { label: 'AES-128',                log10keys: 128 * Math.log10(2),   display: '2¹²⁸' },
+    aes256:  { label: 'AES-256',                log10keys: 256 * Math.log10(2),   display: '2²⁵⁶' },
+    // Grover's algorithm: quantum search effectively halves the EXPONENT for symmetric ciphers
+    aes256q: { label: 'AES-256 (Grover/quantum)', log10keys: 128 * Math.log10(2),  display: '2¹²⁸ (post-Grover)' },
+  };
+
+  let calcAlgo  = 'caesar';
+  let calcSpeed = 1e7;
+
+  const SECONDS_PER_YEAR  = 365.25 * 24 * 3600;
+  const AGE_OF_UNIVERSE_YEARS = 13.8e9;
+
+  function setCalcAlgo(key, btnEl) {
+    calcAlgo = key;
+    document.querySelectorAll('#calc-algo-buttons .btn').forEach(b => b.classList.remove('btn-primary'));
+    btnEl.classList.add('btn-primary');
+    runCalc();
+  }
+
+  function setCalcSpeed(speed, btnEl) {
+    calcSpeed = speed;
+    document.querySelectorAll('#calc-speed-buttons .btn').forEach(b => b.classList.remove('btn-primary'));
+    btnEl.classList.add('btn-primary');
+    runCalc();
+  }
+
+  function runCalc() {
+    const algo = ALGOS[calcAlgo];
+    const log10Seconds = algo.log10keys - Math.log10(calcSpeed);
+    const log10Years    = log10Seconds - Math.log10(SECONDS_PER_YEAR);
+
+    document.getElementById('calc-keyspace').textContent = algo.display + ' possible keys';
+
+    let timeStr;
+    if (log10Years < -1) {
+      // Sub-decade fast cases (only realistic for Caesar's tiny keyspace)
+      const seconds = Math.pow(10, log10Seconds);
+      const ms = seconds * 1000;
+      if (ms < 0.01) {
+        timeStr = `${ms.toExponential(2)} milliseconds`;
+      } else if (seconds < 1) {
+        timeStr = `${ms.toFixed(2)} milliseconds`;
+      } else {
+        timeStr = `${seconds.toFixed(2)} seconds`;
+      }
+    } else if (log10Years < 3) {
+      timeStr = `${Math.pow(10, log10Years).toFixed(1)} years`;
+    } else {
+      // Express as 10^N years — the only honest way to show numbers this size
+      timeStr = `10^${log10Years.toFixed(1)} years`;
+    }
+    document.getElementById('calc-time').textContent = timeStr;
+
+    // Relatable comparison
+    let note;
+    if (log10Years < -1) {
+      note = `💡 At this speed, every single key is tried almost instantly. This is exactly why Caesar Cipher offers no real protection today.`;
+    } else {
+      const log10Multiple = log10Years - Math.log10(AGE_OF_UNIVERSE_YEARS);
+      if (log10Multiple > 0) {
+        note = `💡 That's <strong>10^${log10Multiple.toFixed(1)}</strong> times longer than the current age of the universe (~13.8 billion years). Even the largest realistic attacker on Earth cannot meaningfully approach cracking ${algo.label} by brute force.`;
+      } else {
+        const years = Math.pow(10, log10Years);
+        note = `💡 At this speed, brute-forcing ${algo.label} would take roughly ${years.toFixed(1)} years — long, but not cosmically absurd. This combination is the weakest case shown here.`;
+      }
+    }
+    document.getElementById('calc-relatable').innerHTML = note;
+  }
+
+  runCalc(); // initialize with defaults on load
+
+
+  /* ════════════════════════════════════════════════════ */
+  /* QUIZ ENGINE — generic, data-driven, reused per topic  */
+  /* Each question tests UNDERSTANDING, not vocabulary.    */
+  /* ════════════════════════════════════════════════════ */
+
+  const QUIZ_BANKS = {
+
+    caesar: {
+      title: '📜 Caesar Cipher — Quick Check',
+      questions: [
+        {
+          q: "If you encrypt 'B' with shift key 3, then decrypt the result with shift key 3, what happens?",
+          options: ["You get 'B' back", "You get 'E'", "You get a random letter", "It only works one direction"],
+          correct: 0,
+          explain: "Decryption simply reverses encryption: (x + n) then (x − n) cancels out. This 'same key locks and unlocks' property is called symmetric encryption — and it's the same idea AES uses, just with a vastly bigger key."
+        },
+        {
+          q: "Why is the Caesar Cipher considered broken by modern standards?",
+          options: [
+            "It's too slow to run on modern computers",
+            "It only has 25 possible keys, so all of them can be tried instantly",
+            "It doesn't work on lowercase letters",
+            "Modern browsers block it"
+          ],
+          correct: 1,
+          explain: "A tiny key space is the whole problem. With only 25 possible shifts, a computer (or even a patient human) can simply try every single one and read off which result looks like English."
+        },
+        {
+          q: "What does frequency analysis exploit in a Caesar-ciphered message?",
+          options: [
+            "The length of the message",
+            "The fact that letter patterns (like 'E' being common in English) survive the shift unchanged",
+            "A bug in the encryption math",
+            "The color of the text"
+          ],
+          correct: 1,
+          explain: "Shifting every letter by the same amount doesn't change how often each ciphertext letter appears — it just relabels them. The most frequent ciphertext letter is very likely the shifted version of 'E', the most common English letter."
+        }
+      ]
+    },
+
+    aes: {
+      title: '🧱 AES-256 — Quick Check',
+      questions: [
+        {
+          q: "AES-256 and Caesar Cipher are both what category of encryption?",
+          options: ["Asymmetric", "Symmetric", "One-way hashing", "Quantum"],
+          correct: 1,
+          explain: "Both use the SAME key to encrypt and decrypt. The difference isn't the category — it's the key space: 25 possibilities for Caesar vs. 2²⁵⁶ for AES-256."
+        },
+        {
+          q: "Why does this lab generate a brand new random IV (nonce) every single time you click Encrypt?",
+          options: [
+            "It makes the demo look more impressive",
+            "Reusing an IV with the same key can catastrophically weaken GCM's security guarantees",
+            "The IV is just for decoration and doesn't matter",
+            "Browsers require a new IV for performance reasons"
+          ],
+          correct: 1,
+          explain: "In GCM mode, reusing an IV with the same key can let an attacker recover the authentication key and forge messages. 'Generate a fresh random IV every time' isn't a style choice — it's a hard requirement for AES-GCM to stay secure."
+        },
+        {
+          q: "What happens in this lab's AES demo if you tamper with the ciphertext before decrypting it?",
+          options: [
+            "It decrypts to garbled but readable text",
+            "Decryption fails outright — GCM's built-in authentication tag detects the tampering",
+            "Nothing, AES doesn't check for tampering",
+            "It automatically repairs the data"
+          ],
+          correct: 1,
+          explain: "This is the 'authenticated' part of AES-GCM. Unlike plain AES, GCM mode adds a tag that proves the ciphertext wasn't modified. If even one bit changes, decryption throws an error instead of silently returning wrong data."
+        }
+      ]
+    },
+
+    rsa: {
+      title: '🗝️ RSA — Quick Check',
+      questions: [
+        {
+          q: "In RSA, what's the fundamental difference from AES?",
+          options: [
+            "RSA uses one key to both encrypt and decrypt, like AES",
+            "RSA uses two different keys — one public, one private",
+            "RSA doesn't use any keys at all",
+            "RSA is just a faster version of AES"
+          ],
+          correct: 1,
+          explain: "RSA is asymmetric: anyone can encrypt with your public key, but only you can decrypt with your matching private key. This solves a problem AES can't — agreeing on a shared secret with someone you've never met."
+        },
+        {
+          q: "Why did this lab's RSA demo refuse to encrypt a very long message?",
+          options: [
+            "It's a bug in the website",
+            "RSA-2048 has a hard mathematical size limit on what it can encrypt directly — it's built for small payloads like keys, not bulk data",
+            "Long messages take too long to type",
+            "RSA can only encrypt numbers, not text"
+          ],
+          correct: 1,
+          explain: "RSA-OAEP with a 2048-bit key can only encrypt about 190 bytes at a time. That's intentional — in real systems RSA's job is to safely deliver a small AES key, then AES handles the actual bulk encryption at high speed."
+        },
+        {
+          q: "What does it mean that 'RSA's security relies on factoring being hard'?",
+          options: [
+            "It's easy to multiply two huge prime numbers, but extremely hard to reverse the process and find the original primes from the product",
+            "RSA uses division instead of multiplication",
+            "Factoring refers to splitting a message into pieces",
+            "It has nothing to do with the actual security"
+          ],
+          correct: 0,
+          explain: "RSA's public key is built from multiplying two huge prime numbers together. Multiplying them is fast; but given only the result, finding which two primes were multiplied is (with large enough numbers) computationally infeasible — that asymmetry is the entire basis of RSA's security."
+        }
+      ]
+    },
+
+    hash: {
+      title: '#️⃣ SHA-256 — Quick Check',
+      questions: [
+        {
+          q: "Can you reverse a SHA-256 hash back into the original text?",
+          options: [
+            "Yes, with the right key",
+            "No — hashing is intentionally one-way; there is no key and no decrypt function",
+            "Yes, but only on powerful computers",
+            "Only if the text was short"
+          ],
+          correct: 1,
+          explain: "Hashing isn't encryption. There's no key involved, and the operation is designed to be irreversible. That's exactly why it's used for passwords — the site never needs to know your actual password, only its hash."
+        },
+        {
+          q: "If you hash 'Password1' and 'password1' (just one letter's case changed), what should you expect?",
+          options: [
+            "Nearly identical hashes, since the inputs are so similar",
+            "Two completely unrelated-looking hashes — this is the avalanche effect",
+            "The same exact hash both times",
+            "An error, since hashing is case-insensitive"
+          ],
+          correct: 1,
+          explain: "This is the avalanche effect you saw in the live demo: a one-character change flips roughly half the output bits. It's a deliberate design goal — it stops attackers from guessing-and-checking their way toward your original input."
+        },
+        {
+          q: "A website says it 'encrypts' your password before storing it. Based on what you've learned, what's the concern?",
+          options: [
+            "There's no concern — encrypted is just as good as hashed",
+            "If it's truly encrypted (not hashed), it implies the password CAN be decrypted back — by the company, or by anyone who steals the decryption key",
+            "Encryption is always more secure than hashing for passwords",
+            "Encrypted passwords can't be stolen"
+          ],
+          correct: 1,
+          explain: "Properly built systems hash passwords, not encrypt them, specifically because hashing has no reverse. If a company says they 'encrypt' your password, it's a red flag — it suggests your actual password might be recoverable by someone with the right key."
+        }
+      ]
+    },
+
+    breach: {
+      title: '🩸 Heartbleed — Quick Check',
+      questions: [
+        {
+          q: "Did Heartbleed break the mathematics of AES, RSA, or SHA-256?",
+          options: [
+            "Yes, it proved AES was crackable",
+            "No — it exploited a missing bounds-check in OpenSSL's code, bypassing the cryptography entirely rather than breaking it",
+            "Yes, it factored RSA keys directly",
+            "It reversed SHA-256 hashes"
+          ],
+          correct: 1,
+          explain: "This is the single most important takeaway from this case study: the math was never touched. A missing length check in plain C code let attackers read server memory directly — walking around the cryptography instead of through it."
+        },
+        {
+          q: "In the actual exploit, what did the attacker lie about?",
+          options: [
+            "Their IP address",
+            "The length of the data they were sending, claiming it was much larger than what they actually sent",
+            "Their username and password",
+            "The encryption algorithm being used"
+          ],
+          correct: 1,
+          explain: "The attacker sent a tiny amount of real data (sometimes just 1 byte) but claimed in the request's length field that it was up to 64KB. Because the server never checked that claim against the truth, it copied whatever extra memory happened to be sitting nearby."
+        },
+        {
+          q: "What's the main practical lesson security engineers take from Heartbleed?",
+          options: [
+            "Always use a bigger key size",
+            "Strong algorithms are necessary but not sufficient — implementation flaws (like missing bounds checks) can bypass even perfect cryptography",
+            "Never use OpenSSL for anything",
+            "Heartbeat features should never exist in any protocol"
+          ],
+          correct: 1,
+          explain: "You can have mathematically unbreakable AES, RSA, and SHA-256 running underneath, and still leak everything through a single missing bounds-check elsewhere in the code. Security is a property of the whole system, not just the algorithm choice."
+        }
+      ]
+    }
+  };
+
+  // Tracks current question index + score per quiz, keyed by topic name
+  const quizState = {};
+
+  function renderQuiz(topic) {
+    const bank = QUIZ_BANKS[topic];
+    const container = document.getElementById('quiz-' + topic);
+    if (!container || !bank) return;
+
+    if (!quizState[topic]) {
+      quizState[topic] = { index: 0, score: 0, answered: [] }; // answered[i] = null | 'correct' | 'wrong'
+    }
+    const state = quizState[topic];
+
+    // Finished all questions -> show result screen
+    if (state.index >= bank.questions.length) {
+      renderQuizResult(topic);
+      return;
+    }
+
+    const q = bank.questions[state.index];
+    const letters = ['A', 'B', 'C', 'D'];
+
+    let dotsHtml = bank.questions.map((_, i) => {
+      let cls = 'quiz-dot';
+      if (state.answered[i] === 'correct') cls += ' done-correct';
+      else if (state.answered[i] === 'wrong') cls += ' done-wrong';
+      else if (i === state.index) cls += ' current';
+      return `<div class="${cls}"></div>`;
+    }).join('');
+
+    let optionsHtml = q.options.map((opt, i) =>
+      `<button class="quiz-option" data-idx="${i}" onclick="answerQuiz('${topic}', ${i})">
+        <span class="quiz-option-letter">${letters[i]}</span>
+        <span>${opt}</span>
+      </button>`
+    ).join('');
+
+    container.innerHTML = `
+      <div class="quiz-meta">${bank.title} &nbsp;·&nbsp; Question ${state.index + 1} of ${bank.questions.length}</div>
+      <div class="quiz-progress">${dotsHtml}</div>
+      <div class="quiz-question">${q.q}</div>
+      <div class="quiz-options" id="quiz-options-${topic}">${optionsHtml}</div>
+      <div id="quiz-feedback-${topic}"></div>
+    `;
+  }
+
+  function answerQuiz(topic, chosenIdx) {
+    const bank = QUIZ_BANKS[topic];
+    const state = quizState[topic];
+    const q = bank.questions[state.index];
+
+    // Lock all options after first answer on this question
+    const optionsContainer = document.getElementById('quiz-options-' + topic);
+    const buttons = optionsContainer.querySelectorAll('.quiz-option');
+    buttons.forEach(b => b.disabled = true);
+
+    const isCorrect = chosenIdx === q.correct;
+    buttons[chosenIdx].classList.add(isCorrect ? 'selected-correct' : 'selected-wrong');
+    if (!isCorrect) buttons[q.correct].classList.add('reveal-correct');
+
+    if (isCorrect) state.score++;
+    state.answered[state.index] = isCorrect ? 'correct' : 'wrong';
+
+    // refresh progress dots to reflect the just-answered question
+    const dots = document.querySelectorAll(`#quiz-${topic} .quiz-dot`);
+    if (dots[state.index]) {
+      dots[state.index].classList.remove('current');
+      dots[state.index].classList.add(isCorrect ? 'done-correct' : 'done-wrong');
+    }
+
+    const feedback = document.getElementById('quiz-feedback-' + topic);
+    feedback.innerHTML = `
+      <div class="quiz-explain ${isCorrect ? 'correct' : 'wrong'}">
+        ${isCorrect ? '✅ Correct.' : '❌ Not quite.'} ${q.explain}
+      </div>
+      <div class="quiz-nav">
+        <span class="quiz-score-badge">Score: ${state.score} / ${bank.questions.length}</span>
+        <button class="btn btn-purple" onclick="nextQuizQuestion('${topic}')">
+          ${state.index + 1 < bank.questions.length ? 'Next Question →' : 'See Results →'}
+        </button>
+      </div>
+    `;
+  }
+
+  function nextQuizQuestion(topic) {
+    quizState[topic].index++;
+    renderQuiz(topic);
+  }
+
+  function renderQuizResult(topic) {
+    const bank = QUIZ_BANKS[topic];
+    const state = quizState[topic];
+    const container = document.getElementById('quiz-' + topic);
+    const total = bank.questions.length;
+    const pct = Math.round((state.score / total) * 100);
+
+    let msg, badge;
+    if (pct === 100) { msg = "Perfect score — you've genuinely internalized this topic."; badge = '🏆 Mastered'; }
+    else if (pct >= 67) { msg = "Solid grasp of the core ideas. Review the missed one above if you want full mastery."; badge = '✅ Proficient'; }
+    else { msg = "Worth a second pass through this section — the concepts will click with another look."; badge = '📘 Keep Learning'; }
+
+    container.innerHTML = `
+      <div class="quiz-result">
+        <div class="quiz-result-score">${state.score}/${total}</div>
+        <div class="quiz-result-msg">${msg}</div>
+        <div class="quiz-badge-row"><span class="quiz-earned-badge">${badge}</span></div>
+        <button class="btn btn-purple" onclick="restartQuiz('${topic}')">🔄 Retake Quiz</button>
+      </div>
+    `;
+  }
+
+  function restartQuiz(topic) {
+    quizState[topic] = { index: 0, score: 0, answered: [] };
+    renderQuiz(topic);
+  }
+
+  // Initialize every quiz on page load so they're ready the moment a tab is opened
+  Object.keys(QUIZ_BANKS).forEach(topic => renderQuiz(topic));
+
+</script>
+</body>
+</html>

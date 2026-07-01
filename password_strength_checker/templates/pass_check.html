@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Password Strength Checker</title>
+<style>
+  /* ── Tokens ───────────────────────────────────────────── */
+  :root {
+    --bg:       #0b1a0d;
+    --surface:  #132711;
+    --surface2: #1a3622;
+    --border:   #28451f;
+    --green:    #00e5a0;
+    --green-dim:#00b87d;
+    --amber:    #f59e0b;
+    --red:      #ef4444;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --mono:     'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+    --sans:     'Inter', system-ui, sans-serif;
+  }
+
+  /* ── Reset ────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 20px 80px;
+  }
+
+  /* ── Header ───────────────────────────────────────────── */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--green);
+    border: 1px solid var(--green-dim);
+    border-radius: 4px;
+    padding: 3px 10px;
+    letter-spacing: 0.12em;
+    margin-bottom: 20px;
+    opacity: 0.85;
+  }
+  header h1 {
+    font-family: var(--mono);
+    font-size: clamp(22px, 5vw, 38px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  header h1 span { color: var(--green); }
+  header p {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 420px;
+    margin-inline: auto;
+    line-height: 1.6;
+  }
+
+  /* ── Card ─────────────────────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px;
+    width: 100%;
+    max-width: 560px;
+  }
+
+  /* ── Input group ──────────────────────────────────────── */
+  .input-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+    display: block;
+  }
+  .input-row {
+    display: flex;
+    align-items: center;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px 4px 4px 16px;
+    transition: border-color 0.2s;
+    gap: 8px;
+  }
+  .input-row:focus-within { border-color: var(--green-dim); }
+  .input-row input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 16px;
+    padding: 10px 0;
+    letter-spacing: 0.04em;
+  }
+  .input-row input::placeholder { color: var(--muted); }
+  .btn-icon {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    padding: 8px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    transition: color 0.15s, background 0.15s;
+    flex-shrink: 0;
+  }
+  .btn-icon:hover { color: var(--text); background: var(--border); }
+  .btn-icon svg { width: 18px; height: 18px; }
+
+  /* ── Strength bar ─────────────────────────────────────── */
+  .bar-section { margin-top: 24px; }
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .bar-label {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+  .strength-tag {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 3px 10px;
+    border-radius: 4px;
+    transition: all 0.3s;
+  }
+  .strength-tag.EMPTY  { color: var(--muted);  background: transparent; }
+  .strength-tag.WEAK   { color: var(--red);    background: rgba(239,68,68,0.12);  border: 1px solid rgba(239,68,68,0.3); }
+  .strength-tag.MEDIUM { color: var(--amber);  background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.3); }
+  .strength-tag.STRONG { color: var(--green);  background: rgba(0,229,160,0.12);  border: 1px solid rgba(0,229,160,0.3); }
+
+  /* 4 segments */
+  .bar-segments {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .seg {
+    height: 5px;
+    border-radius: 3px;
+    background: var(--border);
+    transition: background 0.35s ease;
+  }
+  .seg.lit-weak   { background: var(--red); }
+  .seg.lit-medium { background: var(--amber); }
+  .seg.lit-strong { background: var(--green); }
+
+  /* ── Stats row ────────────────────────────────────────── */
+  .stats {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .stat-chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    transition: all 0.25s;
+    letter-spacing: 0.06em;
+  }
+  .stat-chip.pass {
+    color: var(--green);
+    border-color: rgba(0,229,160,0.35);
+    background: rgba(0,229,160,0.06);
+  }
+  .stat-chip.fail {
+    color: var(--muted);
+    border-color: var(--border);
+  }
+
+  /* ── Tips ─────────────────────────────────────────────── */
+  .tips-section { margin-top: 20px; }
+  .tips-section ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .tips-section li {
+    font-size: 13px;
+    color: var(--muted);
+    padding-left: 18px;
+    position: relative;
+    line-height: 1.5;
+  }
+  .tips-section li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--amber);
+    font-family: var(--mono);
+  }
+  .tips-section li.ok { color: var(--green-dim); }
+  .tips-section li.ok::before { content: '✓'; color: var(--green); }
+
+  /* ── Copy button ──────────────────────────────────────── */
+  .copy-btn {
+    display: none;
+    margin-top: 20px;
+    width: 100%;
+    padding: 12px;
+    background: rgba(0,229,160,0.08);
+    border: 1px solid var(--green-dim);
+    border-radius: 10px;
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .copy-btn:hover { background: rgba(0,229,160,0.15); }
+  .copy-btn:active { transform: scale(0.98); }
+  .copy-btn.visible { display: flex; }
+  .copy-btn.copied {
+    color: var(--bg);
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .copy-btn svg { width: 16px; height: 16px; }
+
+  /* ── Divider ──────────────────────────────────────────── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 32px 0;
+  }
+
+  /* ── Saved hints ──────────────────────────────────────── */
+  .saved-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .saved-header h2 {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    font-weight: 400;
+  }
+  .clear-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    padding: 3px 6px;
+    border-radius: 4px;
+    transition: color 0.15s;
+  }
+  .clear-btn:hover { color: var(--red); }
+  .saved-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .saved-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .saved-item .hint {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    flex: 1;
+  }
+  .saved-item .meta {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .saved-empty {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    padding: 24px 0;
+    letter-spacing: 0.06em;
+  }
+
+  /* ── Save hint btn ────────────────────────────────────── */
+  .save-hint-btn {
+    display: none;
+    margin-top: 10px;
+    width: 100%;
+    padding: 10px;
+    background: transparent;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.06em;
+  }
+  .save-hint-btn:hover { border-color: var(--green-dim); color: var(--green); }
+  .save-hint-btn.visible { display: block; }
+
+  /* ── Footer ───────────────────────────────────────────── */
+  footer {
+    margin-top: 40px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    opacity: 0.5;
+  }
+
+  /* ── Scan line atmosphere ─────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,229,160,0.012) 2px,
+      rgba(0,229,160,0.012) 4px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+  header, .card, footer { position: relative; z-index: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
+  @media (max-width: 480px) {
+    .card { padding: 24px 18px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge"> / PROJECT 1 / </div>
+  <h1>Password<br/><span>Strength</span> Checker</h1>
+  <p>Type a password below, and we'll check its strength for you!.</p>
+</header>
+
+<div class="card">
+
+  <!-- Input -->
+  <label class="input-label" for="pw-input">ENTER PASSWORD</label>
+  <div class="input-row">
+    <input
+      id="pw-input"
+      type="password"
+      placeholder="type here..."
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <!-- Show/hide toggle -->
+    <button class="btn-icon" id="toggle-vis" title="Show / hide password" aria-label="Toggle password visibility">
+      <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Strength bar -->
+  <div class="bar-section">
+    <div class="bar-meta">
+      <span class="bar-label">STRENGTH</span>
+      <span class="strength-tag EMPTY" id="strength-tag">——</span>
+    </div>
+    <div class="bar-segments">
+      <div class="seg" id="seg0"></div>
+      <div class="seg" id="seg1"></div>
+      <div class="seg" id="seg2"></div>
+      <div class="seg" id="seg3"></div>
+    </div>
+  </div>
+
+  <!-- Criteria chips -->
+  <div class="stats">
+    <div class="stat-chip fail" id="chip-len">≥ 8 chars</div>
+    <div class="stat-chip fail" id="chip-upper">uppercase</div>
+    <div class="stat-chip fail" id="chip-digit">number</div>
+    <div class="stat-chip fail" id="chip-symbol">symbol</div>
+    <div class="stat-chip fail" id="chip-long">≥ 12 chars</div>
+  </div>
+
+  <!-- Tips -->
+  <div class="tips-section" id="tips-section"></div>
+
+  <!-- Copy button (only shows when STRONG) -->
+  <button class="copy-btn" id="copy-btn">
+    <span id="copy-label">Copy password</span>
+  </button>
+
+  <!-- Save hint button (only shows when STRONG) -->
+  <button class="save-hint-btn" id="save-hint-btn">
+    + Save a hint for this password
+  </button>
+
+  <!-- Divider + saved hints -->
+  <hr class="divider"/>
+
+  <div class="saved-header">
+    <h2>SAVED HINTS</h2>
+    <button class="clear-btn" id="clear-btn" onclick="clearHints()">clear all</button>
+  </div>
+  <div class="saved-list" id="saved-list">
+    <p class="saved-empty" id="saved-empty">No hints saved yet — strong passwords will appear here.</p>
+  </div>
+
+</div>
+
+<footer>DECODE LABS PROJECT</footer>
+
+<script>
+// ── State ──────────────────────────────────────────────────
+let currentPassword = "";
+let currentStrength  = "EMPTY";
+let debounceTimer    = null;
+
+const input       = document.getElementById("pw-input");
+const strengthTag = document.getElementById("strength-tag");
+const copyBtn     = document.getElementById("copy-btn");
+const copyLabel   = document.getElementById("copy-label");
+const saveHintBtn = document.getElementById("save-hint-btn");
+const tipsSection = document.getElementById("tips-section");
+const savedList   = document.getElementById("saved-list");
+const savedEmpty  = document.getElementById("saved-empty");
+const segs        = [0,1,2,3].map(i => document.getElementById("seg"+i));
+
+const chips = {
+  len:    document.getElementById("chip-len"),
+  upper:  document.getElementById("chip-upper"),
+  digit:  document.getElementById("chip-digit"),
+  symbol: document.getElementById("chip-symbol"),
+  long:   document.getElementById("chip-long"),
+};
+
+// ── Eye toggle ─────────────────────────────────────────────
+document.getElementById("toggle-vis").addEventListener("click", () => {
+  const isHidden = input.type === "password";
+  input.type = isHidden ? "text" : "password";
+  document.getElementById("eye-icon").innerHTML = isHidden
+    ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+       <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+       <line x1="1" y1="1" x2="23" y2="23"/>`
+    : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+       <circle cx="12" cy="12" r="3"/>`;
+});
+
+// ── Live input → debounced fetch to Flask ─────────────────
+input.addEventListener("input", () => {
+  currentPassword = input.value;
+  clearTimeout(debounceTimer);
+
+  if (!currentPassword) {
+    resetUI();
+    return;
+  }
+
+  // Update chips instantly (client-side, purely cosmetic)
+  updateChipsLocal(currentPassword);
+
+  // Debounce the server call by 200ms
+  debounceTimer = setTimeout(() => fetchResult(currentPassword), 200);
+});
+
+// ── Fetch result from Python backend ─────────────────────
+async function fetchResult(password) {
+  try {
+    const res  = await fetch("/check", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ password })
+    });
+    const data = await res.json();
+    updateUI(data, password);
+  } catch (e) {
+    console.error("Request failed", e);
+  }
+}
+
+// ── Update the whole UI from server response ──────────────
+function updateUI(data, password) {
+  if (password !== currentPassword) return; // stale response
+
+  const { strength, tips, score, length } = data;
+  currentStrength = strength;
+
+  // Strength tag
+  strengthTag.className = "strength-tag " + strength;
+  strengthTag.textContent =
+    strength === "WEAK"   ? "🚨 WEAK"   :
+    strength === "MEDIUM" ? "⚠️ MEDIUM" :
+    strength === "STRONG" ? "✅ STRONG" : "——";
+
+  // Segments
+  segs.forEach((s, i) => {
+    s.className = "seg";
+    if (strength === "WEAK"   && i < Math.max(1, score + 1)) s.classList.add("lit-weak");
+    if (strength === "MEDIUM" && i < score + 1)               s.classList.add("lit-medium");
+    if (strength === "STRONG")                                 s.classList.add("lit-strong");
+  });
+
+  // Tips list
+  if (tips.length) {
+    const isGood = strength === "STRONG";
+    tipsSection.innerHTML = `<ul>${
+      tips.map(t => `<li class="${isGood ? "ok" : ""}">${t}</li>`).join("")
+    }</ul>`;
+  } else {
+    tipsSection.innerHTML = "";
+  }
+
+  // Copy + save buttons: only on STRONG
+  const isStrong = strength === "STRONG";
+  copyBtn.classList.toggle("visible", isStrong);
+  saveHintBtn.classList.toggle("visible", isStrong);
+
+  // Reset copy button state if password changed
+  copyBtn.classList.remove("copied");
+  copyLabel.textContent = "Copy password";
+}
+
+// ── Local chip update (instant, no network call) ──────────
+function updateChipsLocal(pw) {
+  const hasUpper  = /[A-Z]/.test(pw);
+  const hasDigit  = /[0-9]/.test(pw);
+  const hasSymbol = /[!@#$%^&*()\-_=+\[\]{}|;:,.<>?]/.test(pw);
+
+  chips.len.classList.toggle("pass",   pw.length >= 8);
+  chips.len.classList.toggle("fail",   pw.length < 8);
+  chips.upper.classList.toggle("pass",  hasUpper);
+  chips.upper.classList.toggle("fail",  !hasUpper);
+  chips.digit.classList.toggle("pass",  hasDigit);
+  chips.digit.classList.toggle("fail",  !hasDigit);
+  chips.symbol.classList.toggle("pass", hasSymbol);
+  chips.symbol.classList.toggle("fail", !hasSymbol);
+  chips.long.classList.toggle("pass",   pw.length >= 12);
+  chips.long.classList.toggle("fail",   pw.length < 12);
+}
+
+// ── Reset UI to empty state ────────────────────────────────
+function resetUI() {
+  currentStrength = "EMPTY";
+  strengthTag.className = "strength-tag EMPTY";
+  strengthTag.textContent = "——";
+  segs.forEach(s => s.className = "seg");
+  tipsSection.innerHTML = "";
+  copyBtn.classList.remove("visible");
+  saveHintBtn.classList.remove("visible");
+  Object.values(chips).forEach(c => {
+    c.classList.remove("pass");
+    c.classList.add("fail");
+  });
+}
+
+// ── Copy to clipboard ─────────────────────────────────────
+copyBtn.addEventListener("click", async () => {
+  if (!currentPassword) return;
+  try {
+    await navigator.clipboard.writeText(currentPassword);
+    copyBtn.classList.add("copied");
+    copyLabel.textContent = "Copied!";
+    setTimeout(() => {
+      copyBtn.classList.remove("copied");
+      copyLabel.textContent = "Copy password";
+    }, 2000);
+  } catch {
+    // Fallback for older browsers
+    const ta = document.createElement("textarea");
+    ta.value = currentPassword;
+    ta.style.position = "fixed";
+    ta.style.opacity  = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    copyLabel.textContent = "Copied!";
+    setTimeout(() => { copyLabel.textContent = "Copy password"; }, 2000);
+  }
+});
+
+// ── Save hint (NOT the password itself) ───────────────────
+saveHintBtn.addEventListener("click", () => {
+  if (currentStrength !== "STRONG" || !currentPassword) return;
+
+  const pw = currentPassword;
+  const hasUpper  = /[A-Z]/.test(pw);
+  const hasDigit  = /[0-9]/.test(pw);
+  const hasSymbol = /[!@#$%^&*()\-_=+\[\]{}|;:,.<>?]/.test(pw);
+
+  // Build a descriptive hint (never stores the actual password)
+  const hint = [
+    `${pw.length} chars`,
+    hasUpper  ? "uppercase"  : null,
+    hasDigit  ? "number"     : null,
+    hasSymbol ? "symbol"     : null,
+  ].filter(Boolean).join(" · ");
+
+  const now  = new Date();
+  const date = now.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+
+  const hints = getSavedHints();
+  hints.unshift({ hint, date });
+  localStorage.setItem("dl_hints", JSON.stringify(hints.slice(0, 10))); // max 10
+  renderHints();
+
+  saveHintBtn.textContent = "✓ Hint saved";
+  saveHintBtn.style.color = "var(--green)";
+  setTimeout(() => {
+    saveHintBtn.textContent = "+ Save a hint for this password";
+    saveHintBtn.style.color = "";
+  }, 2000);
+});
+
+// ── Hints helpers ──────────────────────────────────────────
+function getSavedHints() {
+  try { return JSON.parse(localStorage.getItem("dl_hints") || "[]"); }
+  catch { return []; }
+}
+
+function renderHints() {
+  const hints = getSavedHints();
+  if (!hints.length) {
+    savedList.innerHTML = `<p class="saved-empty" id="saved-empty">No hints saved yet — strong passwords will appear here.</p>`;
+    return;
+  }
+  savedList.innerHTML = hints.map(h => `
+    <div class="saved-item">
+      <span class="hint">${h.hint}</span>
+      <span class="meta">${h.date}</span>
+    </div>
+  `).join("");
+}
+
+function clearHints() {
+  localStorage.removeItem("dl_hints");
+  renderHints();
+}
+
+// ── On page load: render saved hints ─────────────────────
+renderHints();
+</script>
+</body>
+</html>
