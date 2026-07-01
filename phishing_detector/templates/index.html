@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Threat Desk — Phishing Triage Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="grain-overlay"></div>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="masthead-brand">
+      <span class="brand-mark">⛉</span>
+      <div class="brand-text">
+        <span class="brand-name">Threat Desk</span>
+        <span class="brand-sub">Phishing Triage Console</span>
+      </div>
+    </div>
+    <nav class="masthead-tabs">
+      <button class="tab active" data-view="intake">Intake</button>
+      <button class="tab" data-view="cases">Case Log</button>
+      <button class="tab" data-view="bench">Benchmark</button>
+    </nav>
+  </div>
+</header>
+
+<main class="desk">
+
+  <!-- ===================== INTAKE VIEW ===================== -->
+  <section class="view active" id="view-intake">
+
+    <div class="intake-grid">
+
+      <!-- Left: the intake form -->
+      <div class="intake-form-panel">
+        <div class="panel-label">
+          <span class="panel-number">Case Intake</span>
+          <h2>Submit a message for triage</h2>
+          <p class="panel-hint">Paste the details below exactly as received. Leave fields blank if unknown — partial information still produces a useful read.</p>
+        </div>
+
+        <form id="intake-form" autocomplete="off">
+
+          <div class="field-row">
+            <label for="sender-name">Sender display name</label>
+            <input type="text" id="sender-name" placeholder="e.g. Microsoft Support">
+          </div>
+
+          <div class="field-row">
+            <label for="sender-email">Sender email address</label>
+            <input type="text" id="sender-email" placeholder="e.g. support@logins-updates.com" class="mono-input">
+          </div>
+
+          <div class="field-row">
+            <label for="subject">Subject line</label>
+            <input type="text" id="subject" placeholder="e.g. Urgent: Your Account Security Alert">
+          </div>
+
+          <div class="field-row">
+            <label for="body">Message body</label>
+            <textarea id="body" rows="6" placeholder="Paste the full message text here..."></textarea>
+          </div>
+
+          <div class="field-row">
+            <label for="links">Links found in message <span class="optional-tag">comma-separated</span></label>
+            <input type="text" id="links" placeholder="e.g. http://paypal-secure-login.com/reset" class="mono-input">
+          </div>
+
+          <div class="field-row">
+            <label for="link-text">Link display text <span class="optional-tag">what the link says, if different from the URL</span></label>
+            <input type="text" id="link-text" placeholder="e.g. Verify your PayPal account" class="mono-input">
+          </div>
+
+          <div class="field-row">
+            <label for="attachment">Attachment filename</label>
+            <input type="text" id="attachment" placeholder="e.g. Security_Update_2024.iso" class="mono-input">
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary">Run Triage</button>
+            <button type="button" class="btn-ghost" id="load-sample-btn">Load a sample case</button>
+            <button type="button" class="btn-ghost" id="clear-btn">Clear</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Right: the verdict / evidence ledger -->
+      <div class="verdict-panel" id="verdict-panel">
+        <div class="empty-state">
+          <div class="empty-glyph">✉</div>
+          <p>No case open yet.</p>
+          <p class="empty-sub">Submit a message on the left, or load a sample case to see the triage engine in action.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================== CASE LOG VIEW ===================== -->
+  <section class="view" id="view-cases">
+    <div class="panel-label">
+      <span class="panel-number">Archive</span>
+      <h2>Sample case file</h2>
+      <p class="panel-hint">Eleven labeled cases — six confirmed phishing, five confirmed safe — used to validate the triage engine. Click a row to load it into Intake.</p>
+    </div>
+    <div class="case-table-wrap">
+      <table class="case-table" id="case-table">
+        <thead>
+          <tr>
+            <th>Subject / snippet</th>
+            <th>Ground truth</th>
+            <th>Predicted</th>
+            <th>Score</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="case-table-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================== BENCHMARK VIEW ===================== -->
+  <section class="view" id="view-bench">
+    <div class="panel-label">
+      <span class="panel-number">Evaluation</span>
+      <h2>Accuracy benchmark</h2>
+      <p class="panel-hint">Confusion matrix and standard detection metrics, computed by running the triage engine against the labeled case file.</p>
+    </div>
+
+    <div class="bench-grid">
+      <div class="confusion-card">
+        <h3>Confusion matrix</h3>
+        <table class="confusion-table">
+          <thead>
+            <tr><th></th><th>Predicted phishing</th><th>Predicted safe</th></tr>
+          </thead>
+          <tbody>
+            <tr><th>Actual phishing</th><td class="tp" id="cm-tp">–</td><td class="fn" id="cm-fn">–</td></tr>
+            <tr><th>Actual safe</th><td class="fp" id="cm-fp">–</td><td class="tn" id="cm-tn">–</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="metrics-card">
+        <h3>Detection metrics</h3>
+        <div class="metric-row">
+          <span class="metric-name">Accuracy</span>
+          <div class="metric-bar"><div class="metric-fill" id="bar-accuracy"></div></div>
+          <span class="metric-value" id="val-accuracy">–</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Precision</span>
+          <div class="metric-bar"><div class="metric-fill" id="bar-precision"></div></div>
+          <span class="metric-value" id="val-precision">–</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Recall</span>
+          <div class="metric-bar"><div class="metric-fill" id="bar-recall"></div></div>
+          <span class="metric-value" id="val-recall">–</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">F1 score</span>
+          <div class="metric-bar"><div class="metric-fill" id="bar-f1"></div></div>
+          <span class="metric-value" id="val-f1">–</span>
+        </div>
+
+        <p class="metric-footnote" id="metric-footnote"></p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="desk-footer">
+  <span>Rule-based triage engine — Phase 1 of an NLP phishing classifier project</span>
+</footer>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
